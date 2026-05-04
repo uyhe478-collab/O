@@ -1,0 +1,69 @@
+-- [[ RED-DRAGON BYPASS FLIGHT ]] --
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local runService = game:GetService("RunService")
+
+local character = player.Character or player.CharacterAdded:Wait()
+local root = character:WaitForChild("HumanoidRootPart")
+local hum = character:WaitForChild("Humanoid")
+
+-- ตั้งค่าการบิน
+local flying = false
+local speed = 2 -- ความเร็ว (ปรับเพิ่มได้)
+local keys = {w = false, s = false, a = false, d = false, q = false, e = false}
+
+-- 1. ระบบอมตะ (God Mode)
+hum.MaxHealth = math.huge
+hum.Health = math.huge
+
+-- 2. ระบบควบคุมการบิน (CFrame Logic)
+local function startFlight()
+    flying = not flying
+    if flying then
+        hum.PlatformStand = true -- ทำให้ตัวลอยนิ่ง
+        -- สร้างออร่าสีแดงตอนบิน
+        local cloud = Instance.new("SelectionBox", root)
+        cloud.Name = "FlyAura"
+        cloud.Adornee = root
+        cloud.Color3 = Color3.fromRGB(255, 0, 0)
+        cloud.LineThickness = 0.1
+    else
+        hum.PlatformStand = false
+        if root:FindFirstChild("FlyAura") then root.FlyAura:Destroy() end
+    end
+end
+
+-- ตรวจสอบการกดปุ่ม
+game:GetService("UserInputService").InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    local key = input.KeyCode.Name:lower()
+    if keys[key] ~= nil then keys[key] = true end
+    if key == "f" then startFlight() end -- กด F เพื่อบิน
+end)
+
+game:GetService("UserInputService").InputEnded:Connect(function(input)
+    local key = input.KeyCode.Name:lower()
+    if keys[key] ~= nil then keys[key] = false end
+end)
+
+-- 3. Loop เคลื่อนที่ (ตัวนี้แหละที่ทำให้บินได้จริง)
+runService.RenderStepped:Connect(function()
+    if flying and root then
+        local cam = workspace.CurrentCamera.CFrame
+        local moveDir = Vector3.new(0,0,0)
+        
+        if keys.w then moveDir = moveDir + cam.LookVector end
+        if keys.s then moveDir = moveDir - cam.LookVector end
+        if keys.a then moveDir = moveDir - cam.RightVector end
+        if keys.d then moveDir = moveDir + cam.RightVector end
+        if keys.q then moveDir = moveDir + Vector3.new(0, 1, 0) end -- บินขึ้น
+        if keys.e then moveDir = moveDir - Vector3.new(0, 1, 0) end -- บินลง
+        
+        if moveDir.Magnitude > 0 then
+            root.CFrame = CFrame.new(root.Position, root.Position + cam.LookVector) * CFrame.new(moveDir.Unit * speed).Position
+        end
+        root.Velocity = Vector3.new(0, 0, 0) -- ป้องกันตัวไหล
+    end
+end)
+
+print("Red Fly Fixed: กด F เพื่อบิน / W,A,S,D เคลื่อนที่ / Q บินขึ้น / E บินลง")
