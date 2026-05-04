@@ -1,0 +1,113 @@
+-- [[ CUSTOM RED-DRAGON FLIGHT & IMMORTAL ]] --
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local mouse = player:GetMouse()
+local runService = game:GetService("RunService")
+
+-- ตั้งค่าปุ่มกด
+local flightKey = "f" -- กด F เพื่อบิน/เลิกบิน
+local speed = 50 -- ความเร็วในการบิน
+
+-- ตัวแปรสถานะ
+local flying = false
+local bv, bg -- BodyVelocity และ BodyGyro
+
+-- 1. ระบบอมตะ (God Mode) สไตล์เดิมที่คุณชอบ
+local function applyGod()
+    local hum = character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.MaxHealth = math.huge
+        hum.Health = math.huge
+        
+        -- ล็อคเลือดกันตาย
+        runService.RenderStepped:Connect(function()
+            hum.Health = math.huge
+        end)
+    end
+end
+
+-- 2. ระบบบินแบบปรับแต่งเอง (Custom Flight)
+local function startFlying()
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    flying = true
+    
+    -- สร้างแรงยกตัว
+    bv = Instance.new("BodyVelocity")
+    bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+    bv.Velocity = Vector3.new(0, 0, 0)
+    bv.Parent = root
+    
+    -- สร้างการควบคุมทิศทาง
+    bg = Instance.new("BodyGyro")
+    bg.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+    bg.P = 9e4
+    bg.CFrame = root.CFrame
+    bg.Parent = root
+
+    character.Humanoid.PlatformStand = true -- ทำให้ตัวลอยนิ่งๆ
+
+    -- Loop ควบคุมการเคลื่อนที่
+    spawn(function()
+        while flying do
+            runService.RenderStepped:Wait()
+            bg.CFrame = workspace.CurrentCamera.CFrame
+            
+            local direction = Vector3.new(0, 0, 0)
+            -- คุมด้วย WASD (ใช้ KeyCode)
+            if game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.W) then
+                direction = direction + workspace.CurrentCamera.CFrame.LookVector
+            end
+            if game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.S) then
+                direction = direction - workspace.CurrentCamera.CFrame.LookVector
+            end
+            if game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.A) then
+                direction = direction - workspace.CurrentCamera.CFrame.RightVector
+            end
+            if game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.D) then
+                direction = direction + workspace.CurrentCamera.CFrame.RightVector
+            end
+            
+            bv.Velocity = direction * speed
+        end
+    end)
+end
+
+local function stopFlying()
+    flying = false
+    if bv then bv:Destroy() end
+    if bg then bg:Destroy() end
+    character.Humanoid.PlatformStand = false
+end
+
+-- 3. ระบบกดปุ่ม F เพื่อบิน
+game:GetService("UserInputService").InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    if input.KeyCode == Enum.KeyCode[flightKey:upper()] then
+        if flying then
+            stopFlying()
+            print("Flight Disabled")
+        else
+            startFlying()
+            print("Flight Enabled")
+        end
+    end
+end)
+
+-- 4. เอฟเฟกต์สีแดงตอนบิน (ออร่า)
+local function createFlightAura()
+    local p = Instance.new("ParticleEmitter")
+    p.Color = ColorSequence.new(Color3.fromRGB(255, 0, 0))
+    p.LightEmission = 1
+    p.Size = NumberSequence.new(0.5)
+    p.Texture = "rbxassetid://243098098" -- ลายไฟ/ควัน
+    p.Rate = 50
+    p.Speed = NumberRange.new(2)
+    p.Parent = character:WaitForChild("HumanoidRootPart")
+end
+
+-- รันระบบ
+applyGod()
+createFlightAura()
+print("Red Dragon Script Ready! กด F เพื่อบิน")
